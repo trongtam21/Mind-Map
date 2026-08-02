@@ -129,16 +129,51 @@
         <el-dialog
           title="Select Folder"
           :visible.sync="folderDialogVisible"
-          width="440px"
+          width="480px"
           append-to-body
+          @closed="browseVisible = false"
         >
-          <p style="margin-bottom:10px;font-size:13px;color:#909399">Absolute path (created automatically if not exists):</p>
-          <el-input
-            v-model="folderInput"
-            placeholder="/home/kali/Mind-Maps"
-            clearable
-            @keyup.enter.native="confirmFolder"
-          ></el-input>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <el-input
+              v-model="folderInput"
+              placeholder="/home/kali/Mind-Maps"
+              clearable
+              @keyup.enter.native="confirmFolder"
+              style="flex:1"
+            ></el-input>
+            <el-button
+              icon="el-icon-folder-opened"
+              @click="toggleBrowse"
+              :type="browseVisible ? 'primary' : ''"
+            >Browse</el-button>
+          </div>
+          <div v-if="browseVisible" class="dirBrowser">
+            <div class="dirBrowserPath">
+              <i
+                class="el-icon-arrow-up dirBrowserUp"
+                @click="browseUp"
+                :class="{ disabled: !browseParent }"
+                title="Go up"
+              ></i>
+              <span class="dirBrowserCurrent">{{ browsePath }}</span>
+              <el-button type="success" size="mini" @click="selectBrowsePath" style="margin-left:auto;flex-shrink:0">
+                Select
+              </el-button>
+            </div>
+            <div class="dirBrowserList">
+              <div v-if="browseDirs.length === 0" class="dirBrowserEmpty">No subdirectories</div>
+              <div
+                v-for="dir in browseDirs"
+                :key="dir.path"
+                class="dirItem"
+                @click="browseInto(dir.path)"
+              >
+                <i class="el-icon-folder" style="color:#e6a817;margin-right:6px"></i>
+                {{ dir.name }}
+              </div>
+            </div>
+          </div>
+          <p style="margin-top:8px;font-size:12px;color:#909399">Path will be created automatically if it does not exist.</p>
           <div slot="footer">
             <el-button @click="folderDialogVisible = false">Cancel</el-button>
             <el-button type="primary" @click="confirmFolder">Confirm</el-button>
@@ -248,7 +283,11 @@ export default {
       nameDialogTitle: '',
       nameDialogPlaceholder: '',
       nameInput: '',
-      nameDialogCallback: null
+      nameDialogCallback: null,
+      browseVisible: false,
+      browsePath: '',
+      browseDirs: [],
+      browseParent: null
     }
   },
   computed: {
@@ -390,6 +429,40 @@ export default {
     openFolderDialog() {
       this.folderInput = this.currentFolder || ''
       this.folderDialogVisible = true
+    },
+
+    async toggleBrowse() {
+      if (this.browseVisible) {
+        this.browseVisible = false
+        return
+      }
+      const startPath = this.folderInput.trim() || (process.env.HOME || '/home/kali')
+      await this.loadBrowseDirs(startPath)
+      this.browseVisible = true
+    },
+
+    async loadBrowseDirs(p) {
+      try {
+        const res = await fetch(`http://localhost:3001/ls?path=${encodeURIComponent(p)}`).then(r => r.json())
+        this.browsePath = res.path
+        this.browseDirs = res.dirs || []
+        this.browseParent = res.parent || null
+      } catch {
+        this.$message.error('Cannot connect to backend on port 3001')
+      }
+    },
+
+    browseUp() {
+      if (this.browseParent) this.loadBrowseDirs(this.browseParent)
+    },
+
+    browseInto(p) {
+      this.loadBrowseDirs(p)
+    },
+
+    selectBrowsePath() {
+      this.folderInput = this.browsePath
+      this.browseVisible = false
     },
 
     // Confirm folder selection
@@ -547,7 +620,7 @@ export default {
         Notification({
           title: this.$t('toolbar.tip'),
           message: `${this.$t('toolbar.editingLocalFileTipFront')}${fileName}${this.$t('toolbar.editingLocalFileTipEnd')}`,
-          duration: 0,
+          duration: 5000,
           showClose: true
         })
       } catch (e) {
@@ -854,6 +927,71 @@ export default {
               text-align: center;
               padding-top: 40px;
             }
+          }
+        }
+      }
+    }
+
+    /deep/ .dirBrowser {
+      border: 1px solid #e9e9e9;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 4px;
+
+      .dirBrowserPath {
+        display: flex;
+        align-items: center;
+        padding: 6px 10px;
+        background: #f5f7fa;
+        border-bottom: 1px solid #e9e9e9;
+        font-size: 12px;
+        color: #606266;
+        gap: 8px;
+
+        .dirBrowserUp {
+          cursor: pointer;
+          font-size: 16px;
+          flex-shrink: 0;
+
+          &:hover:not(.disabled) {
+            color: #409eff;
+          }
+
+          &.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+          }
+        }
+
+        .dirBrowserCurrent {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          flex: 1;
+        }
+      }
+
+      .dirBrowserList {
+        max-height: 200px;
+        overflow-y: auto;
+
+        .dirBrowserEmpty {
+          padding: 16px;
+          color: #999;
+          font-size: 12px;
+          text-align: center;
+        }
+
+        .dirItem {
+          padding: 7px 12px;
+          font-size: 13px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+
+          &:hover {
+            background: #ecf5ff;
+            color: #409eff;
           }
         }
       }

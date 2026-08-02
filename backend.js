@@ -82,6 +82,20 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true })
     }
 
+    if (req.method === 'GET' && urlPath === '/ls') {
+      const dirPath = query.path || process.env.HOME || '/home/kali'
+      try {
+        const entries = fs.readdirSync(dirPath, { withFileTypes: true })
+        const dirs = entries
+          .filter(e => !e.name.startsWith('.') && e.isDirectory())
+          .map(e => ({ name: e.name, path: path.join(dirPath, e.name) }))
+        const parent = path.dirname(dirPath)
+        return json(res, 200, { path: dirPath, dirs, parent: parent !== dirPath ? parent : null })
+      } catch {
+        return json(res, 200, { path: dirPath, dirs: [], parent: null })
+      }
+    }
+
     if (req.method === 'GET' && urlPath === '/tree') {
       const config = readConfig()
       const folder = query.path || config.folder
