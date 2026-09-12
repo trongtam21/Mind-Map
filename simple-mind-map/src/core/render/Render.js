@@ -204,15 +204,15 @@ class Render {
         )
       }
     })
-    // 处理非https下的复制黏贴问题
-    // 暂时不启用，因为给页面的其他输入框（比如节点文本编辑框）粘贴内容也会触发，冲突问题暂时没有想到好的解决方法，不可能要求所有输入框都阻止冒泡
-    // if (!checkClipboardReadEnable()) {
-    //   this.handlePaste = this.handlePaste.bind(this)
-    //   window.addEventListener('paste', this.handlePaste)
-    //   this.mindMap.on('beforeDestroy', () => {
-    //     window.removeEventListener('paste', this.handlePaste)
-    //   })
-    // }
+    // Xử lý paste ảnh vào node đang được chọn (hoạt động ở cả HTTP và HTTPS)
+    // Chỉ bật khi Clipboard API không dùng được, để tránh xử lý 2 lần
+    if (!checkClipboardReadEnable()) {
+      this.handlePaste = this.handlePaste.bind(this)
+      window.addEventListener('paste', this.handlePaste)
+      this.mindMap.on('beforeDestroy', () => {
+        window.removeEventListener('paste', this.handlePaste)
+      })
+    }
   }
 
   // 监听文本编辑事件，实时更新节点大小
@@ -1210,24 +1210,50 @@ class Render {
     })
   }
 
-  // 非https下复制黏贴，获取内容方法
+  // Xử lý paste event (dùng khi Clipboard API không khả dụng)
   handlePaste(event) {
-    const { disabledClipboard } = this.mindMap.opt
+    // Nếu đang edit text trong node thì để TextEdit tự xử lý
+    if (this.textEdit.isShowTextEdit()) return
+    const { disabledClipboard, handleNodePasteImg, errorHandler } = this.mindMap.opt
     if (disabledClipboard) return
     const clipboardData =
-      event.clipboardData || event.originalEvent.clipboardData
-    const items = clipboardData.items
-    let img = null
-    let text = ''
-    Array.from(items).forEach(item => {
-      if (item.type.indexOf('image') > -1) {
-        img = item.getAsFile()
+      event.clipboardData || (event.originalEvent && event.originalEvent.clipboardData)
+    if (!clipboardData) return
+    const items = Array.from(clipboardData.items || [])
+    let imgFile = null
+    for (const item of items) {
+      if (/^image\//.test(item.type)) {
+        imgFile = item.getAsFile()
+        break
       }
-      if (item.type.indexOf('text') > -1) {
-        text = clipboardData.getData('text')
-      }
-    })
-    this.paste()
+    }
+    // Có ảnh và đang chọn node → dán ảnh vào node, hiển thị dưới chữ
+    if (imgFile && this.activeNodeList.length > 0) {
+      event.preventDefault()
+      const activeNodes = [...this.activeNodeList]
+      const loader =
+        handleNodePasteImg && typeof handleNodePasteImg === 'function'
+          ? handleNodePasteImg(imgFile)
+          : loadImage(imgFile)
+      loader
+        .then(imgData => {
+          activeNodes.forEach(node => {
+            this.mindMap.execCommand('SET_NODE_IMAGE', node, {
+              url: imgData.url,
+              title: '',
+              width: imgData.size.width,
+              height: imgData.size.height
+            })
+            this.mindMap.execCommand('SET_NODE_STYLE', node, 'imgPlacement', 'bottom')
+          })
+        })
+        .catch(error => {
+          errorHandler(ERROR_TYPES.LOAD_CLIPBOARD_IMAGE_ERROR, error)
+        })
+    } else {
+      // Không có ảnh hoặc không có node đang chọn → xử lý paste thông thường
+      this.paste()
+    }
   }
 
   // 粘贴
@@ -1345,6 +1371,8 @@ class Render {
                   width: imgData.size.width,
                   height: imgData.size.height
                 })
+                // Ảnh dán vào luôn hiển thị dưới chữ
+                this.mindMap.execCommand('SET_NODE_STYLE', node, 'imgPlacement', 'bottom')
               })
             }
           } catch (error) {

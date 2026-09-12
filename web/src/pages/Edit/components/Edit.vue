@@ -52,6 +52,7 @@
     <NodeNoteSidebar v-if="mindMap" :mindMap="mindMap"></NodeNoteSidebar>
     <AiCreate v-if="mindMap && enableAi" :mindMap="mindMap"></AiCreate>
     <AiChat v-if="enableAi"></AiChat>
+    <CanvasFrame v-if="mindMap" :mindMap="mindMap"></CanvasFrame>
     <div
       class="dragMask"
       v-if="showDragMask"
@@ -87,6 +88,7 @@ import Demonstrate from 'simple-mind-map/src/plugins/Demonstrate.js'
 import OuterFrame from 'simple-mind-map/src/plugins/OuterFrame.js'
 import MindMapLayoutPro from 'simple-mind-map/src/plugins/MindMapLayoutPro.js'
 import NodeBase64ImageStorage from 'simple-mind-map/src/plugins/NodeBase64ImageStorage.js'
+import CanvasFramePlugin from 'simple-mind-map/src/plugins/CanvasFrame.js'
 import Themes from 'simple-mind-map-plugin-themes'
 // 协同编辑插件
 // import Cooperate from 'simple-mind-map/src/plugins/Cooperate.js'
@@ -126,6 +128,7 @@ import NodeImgPlacementToolbar from './NodeImgPlacementToolbar.vue'
 import NodeNoteSidebar from './NodeNoteSidebar.vue'
 import AiCreate from './AiCreate.vue'
 import AiChat from './AiChat.vue'
+import CanvasFrame from './CanvasFrame.vue'
 
 // 注册插件
 MindMap.usePlugin(MiniMap)
@@ -147,6 +150,7 @@ MindMap.usePlugin(MiniMap)
   .usePlugin(OuterFrame)
   .usePlugin(MindMapLayoutPro)
   .usePlugin(NodeBase64ImageStorage)
+  .usePlugin(CanvasFramePlugin)
 // .usePlugin(Cooperate) // 协同插件
 
 // 注册主题
@@ -185,7 +189,8 @@ export default {
     NodeImgPlacementToolbar,
     NodeNoteSidebar,
     AiCreate,
-    AiChat
+    AiChat,
+    CanvasFrame
   },
   data() {
     return {
@@ -260,6 +265,11 @@ export default {
     this.$bus.$off('localStorageExceeded', this.onLocalStorageExceeded)
     window.removeEventListener('resize', this.handleResize)
     this.$bus.$off('showDownloadTip', this.showDownloadTip)
+    this.$bus.$off('startFrameDraw')
+    this.$bus.$off('stopFrameDraw')
+    this.$bus.$off('addCanvasFrame')
+    this.$bus.$off('removeCanvasFrame')
+    this.$bus.$off('canvas_frames_change')
     this.mindMap.destroy()
   },
   methods: {
@@ -325,6 +335,9 @@ export default {
           })
         }, 300)
       })
+      this.$bus.$on('canvas_frames_change', frames => {
+        storeData({ frames })
+      })
     },
 
     // 手动保存
@@ -335,7 +348,7 @@ export default {
     // 初始化
     init() {
       let hasFileURL = this.hasFileURL()
-      let { root, layout, theme, view } = this.mindMapData
+      let { root, layout, theme, view, frames } = this.mindMapData
       const config = this.mindMapConfig
       // 如果url中存在要打开的文件，那么思维导图数据、主题、布局都使用默认的
       if (hasFileURL) {
@@ -357,6 +370,7 @@ export default {
         theme: theme.template,
         themeConfig: theme.config,
         viewData: view,
+        frameData: hasFileURL ? [] : (frames || []),
         nodeTextEditZIndex: 1000,
         nodeNoteTooltipZIndex: 1000,
         customNoteContentShow: {
@@ -477,11 +491,27 @@ export default {
         'demonstrate_jump',
         'exit_demonstrate',
         'node_note_dblclick',
-        'node_mousedown'
+        'node_mousedown',
+        'canvas_frame_mode_change',
+        'canvas_frame_drawn',
+        'canvas_frames_change'
       ].forEach(event => {
         this.mindMap.on(event, (...args) => {
           this.$bus.$emit(event, ...args)
         })
+      })
+      // Canvas Frame actions wired from Vue component → plugin
+      this.$bus.$on('startFrameDraw', () => {
+        if (this.mindMap.canvasFrame) this.mindMap.canvasFrame.startDraw()
+      })
+      this.$bus.$on('stopFrameDraw', () => {
+        if (this.mindMap.canvasFrame) this.mindMap.canvasFrame.stopDraw()
+      })
+      this.$bus.$on('addCanvasFrame', data => {
+        if (this.mindMap.canvasFrame) this.mindMap.canvasFrame.addFrame(data)
+      })
+      this.$bus.$on('removeCanvasFrame', id => {
+        if (this.mindMap.canvasFrame) this.mindMap.canvasFrame.removeFrame(id)
       })
       this.bindSaveEvent()
       // 如果应用被接管，那么抛出事件传递思维导图实例
