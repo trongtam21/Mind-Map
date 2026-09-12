@@ -40,6 +40,7 @@ module.exports = {
     }
   },
   devServer: {
+    port: 9173,
     proxy: {
       '^/api/v3/': {
         target: 'http://ark.cn-beijing.volces.com',

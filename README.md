@@ -17,7 +17,7 @@ cd web && npm install && cd ..
 ./start-mindmap.sh
 ```
 
-Open `http://localhost:8080`. Press `Ctrl+C` to stop both backend and frontend.
+Open `http://localhost:9173`. Press `Ctrl+C` to stop both backend and frontend.
 
 ---
 
