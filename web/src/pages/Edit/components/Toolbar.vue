@@ -395,14 +395,14 @@ export default {
     // Load file tree from backend
     async loadTree() {
       try {
-        const res = await fetch('http://localhost:3001/tree').then(r => r.json())
+        const res = await fetch('/api/tree').then(r => r.json())
         this.fileTreeData = res.tree || []
         if (res.folder) {
           this.currentFolder = res.folder
           this.rootDirName = res.folder.split('/').pop()
         }
       } catch (e) {
-        this.$message.error('Cannot connect to backend on port 3001')
+        this.$message.error('Cannot connect to backend')
       }
     },
 
@@ -414,7 +414,7 @@ export default {
         this.fileTreeVisible = true
         if (!this.currentFolder) {
           try {
-            const cfg = await fetch('http://localhost:3001/config').then(r => r.json())
+            const cfg = await fetch('/api/config').then(r => r.json())
             if (cfg.folder) {
               this.currentFolder = cfg.folder
               this.rootDirName = cfg.folder.split('/').pop()
@@ -443,12 +443,12 @@ export default {
 
     async loadBrowseDirs(p) {
       try {
-        const res = await fetch(`http://localhost:3001/ls?path=${encodeURIComponent(p)}`).then(r => r.json())
+        const res = await fetch(`/api/ls?path=${encodeURIComponent(p)}`).then(r => r.json())
         this.browsePath = res.path
         this.browseDirs = res.dirs || []
         this.browseParent = res.parent || null
       } catch {
-        this.$message.error('Cannot connect to backend on port 3001')
+        this.$message.error('Cannot connect to backend')
       }
     },
 
@@ -470,7 +470,7 @@ export default {
       const folder = this.folderInput.trim()
       if (!folder) return
       try {
-        await fetch('http://localhost:3001/config', {
+        await fetch('/api/config', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ folder })
@@ -512,7 +512,7 @@ export default {
       this.showNameDialog('New File', 'file name (without extension)', async name => {
         const filePath = `${dirPath}/${name}.smm`
         try {
-          await fetch('http://localhost:3001/save', {
+          await fetch('/api/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path: filePath, data: exampleData })
@@ -533,7 +533,7 @@ export default {
       }
       this.showNameDialog('New Folder', 'folder name', async name => {
         try {
-          await fetch('http://localhost:3001/mkdir', {
+          await fetch('/api/mkdir', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path: `${dirPath}/${name}` })
@@ -553,7 +553,7 @@ export default {
         const dir = data.path.substring(0, data.path.lastIndexOf('/'))
         const newPath = `${dir}/${newName}${ext}`
         try {
-          await fetch('http://localhost:3001/rename', {
+          await fetch('/api/rename', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ oldPath: data.path, newPath })
@@ -570,7 +570,7 @@ export default {
     async deleteNode(data) {
       try {
         await this.$confirm(`Delete "${data.name}"?`, 'Confirm', { type: 'warning' })
-        await fetch('http://localhost:3001/delete', {
+        await fetch('/api/delete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: data.path })
@@ -594,7 +594,7 @@ export default {
         await this.openFileByPath(data.path)
       } else {
         try {
-          const res = await fetch(`http://localhost:3001/file?path=${encodeURIComponent(data.path)}`).then(r => r.json())
+          const res = await fetch(`/api/file?path=${encodeURIComponent(data.path)}`).then(r => r.json())
           this.$refs.ImportRef.onChange({
             raw: new File([JSON.stringify(res.data)], data.name, { type: 'application/json' }),
             name: data.name
@@ -609,7 +609,7 @@ export default {
     // Open a .smm file by path via backend
     async openFileByPath(filePath) {
       try {
-        const res = await fetch(`http://localhost:3001/file?path=${encodeURIComponent(filePath)}`).then(r => r.json())
+        const res = await fetch(`/api/file?path=${encodeURIComponent(filePath)}`).then(r => r.json())
         if (!res.data) throw new Error('Empty file')
         this.currentFilePath = filePath
         this.isFullDataFile = true
@@ -645,7 +645,7 @@ export default {
     async writeLocalFile(content) {
       if (!this.currentFilePath) { this.pendingSave = false; return }
       try {
-        await fetch('http://localhost:3001/save', {
+        await fetch('/api/save', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ path: this.currentFilePath, data: content })
@@ -682,7 +682,7 @@ export default {
       this.showNameDialog('Save As', 'file name', async name => {
         const filePath = `${this.currentFolder}/${name}.smm`
         try {
-          await fetch('http://localhost:3001/save', {
+          await fetch('/api/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ path: filePath, data: currentData })

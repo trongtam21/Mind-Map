@@ -59,7 +59,7 @@ export const storeData = data => {
       return
     }
     localStorage.setItem(SIMPLE_MIND_MAP_DATA, JSON.stringify(originData))
-    fetch('http://localhost:3001/save', {
+    fetch('/api/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(originData)
