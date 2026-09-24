@@ -421,6 +421,16 @@ export default {
     formatTip: '格式化完成'
   },
   attachment: {
+    title: '節點附件',
+    choose: '選擇檔案',
+    replace: '替換檔案',
+    remove: '刪除附件',
+    open: '開啟',
+    empty: '尚無附件',
+    unnamed: '附件檔案',
+    saved: '附件已儲存',
+    removed: '附件已刪除',
+    readFailed: '無法讀取檔案',
     deleteAttachment: '刪除附件',
     tip: '附件功能僅在用戶端可用'
   },

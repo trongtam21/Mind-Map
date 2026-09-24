@@ -306,7 +306,7 @@ export default {
 
     // 选择附件
     selectAttachmentFile() {
-      this.$bus.$emit('selectAttachment', this.activeNodes)
+      this.$bus.$emit('showNodeAttachment', this.activeNodes)
     },
 
     // 设置标记

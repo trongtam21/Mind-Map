@@ -203,6 +203,7 @@
     <NodeHyperlink></NodeHyperlink>
     <NodeIcon></NodeIcon>
     <NodeNote></NodeNote>
+    <NodeAttachment></NodeAttachment>
     <NodeTag></NodeTag>
     <Export></Export>
     <Import ref="ImportRef"></Import>
@@ -214,6 +215,7 @@ import NodeImage from './NodeImage.vue'
 import NodeHyperlink from './NodeHyperlink.vue'
 import NodeIcon from './NodeIcon.vue'
 import NodeNote from './NodeNote.vue'
+import NodeAttachment from './NodeAttachment.vue'
 import NodeTag from './NodeTag.vue'
 import Export from './Export.vue'
 import Import from './Import.vue'
@@ -238,7 +240,7 @@ const defaultBtnList = [
   'summary',
   'associativeLine',
   'formula',
-  // 'attachment',
+  'attachment',
   'outerFrame',
   'annotation',
   'ai'
@@ -250,6 +252,7 @@ export default {
     NodeHyperlink,
     NodeIcon,
     NodeNote,
+    NodeAttachment,
     NodeTag,
     Export,
     Import,

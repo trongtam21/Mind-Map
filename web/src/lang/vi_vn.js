@@ -434,6 +434,16 @@ export default {
     formatTip: 'Định dạng hoàn thành'
   },
   attachment: {
+    title: 'Tệp đính kèm của nút',
+    choose: 'Chọn tệp',
+    replace: 'Thay tệp',
+    remove: 'Xóa tệp đính kèm',
+    open: 'Mở',
+    empty: 'Chưa có tệp đính kèm',
+    unnamed: 'Tệp đính kèm',
+    saved: 'Đã lưu tệp đính kèm',
+    removed: 'Đã xóa tệp đính kèm',
+    readFailed: 'Không thể đọc tệp',
     deleteAttachment: 'Xóa đính kèm',
     tip: 'Chức năng đính kèm chỉ có sẵn ở phía máy khách'
   },

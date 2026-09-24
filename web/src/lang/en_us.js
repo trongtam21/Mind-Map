@@ -435,6 +435,16 @@ export default {
     formatTip: 'Format complete'
   },
   attachment: {
+    title: 'Node attachment',
+    choose: 'Choose file',
+    replace: 'Replace file',
+    remove: 'Remove attachment',
+    open: 'Open',
+    empty: 'No file attached',
+    unnamed: 'Attached file',
+    saved: 'Attachment saved',
+    removed: 'Attachment removed',
+    readFailed: 'Unable to read the file',
     deleteAttachment: 'Delete attachment',
     tip: 'The attachment function is only available on the client side'
   },
