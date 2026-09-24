@@ -63,11 +63,21 @@
         <div
           class="toolbarBtn"
           @click="$bus.$emit('showExport')"
-          style="margin-right: 0;"
         >
           <span class="icon iconfont iconexport"></span>
           <span class="text">{{ $t('toolbar.export') }}</span>
         </div>
+        <el-tooltip
+          effect="dark"
+          content="Share this mind map online"
+          placement="bottom"
+          v-if="!isMobile"
+        >
+          <div class="toolbarBtn" @click="shareCurrentFile" style="margin-right: 0;">
+            <span class="icon iconfont iconchaolianjie"></span>
+            <span class="text">Share</span>
+          </div>
+        </el-tooltip>
         <!-- 本地文件树 -->
         <div
           class="fileTreeBox"
@@ -116,6 +126,12 @@
                   <span class="treeNodeName">{{ node.label }}</span>
                 </div>
                 <div class="treeNodeBtnList">
+                  <i
+                    v-if="data.type === 'file' && data.enableEdit"
+                    class="el-icon-share treeAction"
+                    @click.stop="openShareDialog(data.path, data.name)"
+                    title="Share"
+                  ></i>
                   <i v-if="data.type === 'directory'" class="el-icon-document-add treeAction" @click.stop="showNewFile(data.path)" title="New File"></i>
                   <i v-if="data.type === 'directory'" class="el-icon-folder-add treeAction" @click.stop="showNewFolder(data.path)" title="New Folder"></i>
                   <i class="el-icon-edit treeAction" @click.stop="showRename(data)" title="Rename"></i>
@@ -207,6 +223,11 @@
     <NodeTag></NodeTag>
     <Export></Export>
     <Import ref="ImportRef"></Import>
+    <ShareDialog
+      v-model="shareVisible"
+      :file-path="sharePath"
+      :file-name="shareName"
+    ></ShareDialog>
   </div>
 </template>
 
@@ -219,6 +240,7 @@ import NodeAttachment from './NodeAttachment.vue'
 import NodeTag from './NodeTag.vue'
 import Export from './Export.vue'
 import Import from './Import.vue'
+import ShareDialog from './ShareDialog.vue'
 import { mapState } from 'vuex'
 import { Notification } from 'element-ui'
 import exampleData from 'simple-mind-map/example/exampleData'
@@ -256,11 +278,15 @@ export default {
     NodeTag,
     Export,
     Import,
+    ShareDialog,
     ToolbarNodeBtnList
   },
   data() {
     return {
       isMobile: isMobile(),
+      shareVisible: false,
+      sharePath: '',
+      shareName: '',
       horizontalList: [],
       verticalList: [],
       showMoreBtn: true,
@@ -668,6 +694,27 @@ export default {
     // New file button in toolbar
     createNewLocalFile() {
       this.showNewFile(this.currentFolder)
+    },
+
+    // Share a mind map from the file tree
+    openShareDialog(filePath, fileName) {
+      if (!/\.(smm|json)$/i.test(filePath || '')) {
+        this.$message.warning('Only .smm mind maps can be shared')
+        return
+      }
+      this.sharePath = filePath
+      this.shareName = fileName || (filePath ? filePath.split('/').pop() : '')
+      this.shareVisible = true
+    },
+
+    // Share button in toolbar (uses the currently opened file)
+    shareCurrentFile() {
+      if (!this.currentFilePath) {
+        this.$message.warning('Open a mind map first (Directory button)')
+        this.openDirectory()
+        return
+      }
+      this.openShareDialog(this.currentFilePath, this.currentFilePath.split('/').pop())
     },
 
     // Save As button in toolbar

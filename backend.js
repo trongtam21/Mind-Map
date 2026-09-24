@@ -5,6 +5,15 @@ const path = require('path')
 const PORT = 3001
 const CONFIG_FILE = path.join(process.env.HOME || '/home/kali', '.mind-map-config.json')
 
+const { envValue } = require('./share/env')
+const shareStore = require('./share/store')
+const NgrokManager = require('./share/ngrok')
+
+const SHARE_PORT = envValue('SHARE_PORT', '3002')
+
+// Public tunnel: forwards to the read-only viewer server ONLY.
+const ngrok = new NgrokManager({ port: SHARE_PORT })
+
 function readConfig() {
   try {
     if (fs.existsSync(CONFIG_FILE)) return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'))
@@ -59,6 +68,23 @@ function json(res, code, data) {
   res.end(JSON.stringify(data))
 }
 
+// Base url of the public viewer (ngrok tunnel when it is up).
+async function getPublicBaseUrl() {
+  try {
+    return await ngrok.getPublicBaseUrl()
+  } catch (e) {
+    return `http://localhost:${SHARE_PORT}`
+  }
+}
+
+function shareUrl(base, share) {
+  return `${base}/s/${share.token}`
+}
+
+function decorate(base, share) {
+  return { ...share, url: shareUrl(base, share) }
+}
+
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -80,6 +106,51 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(body.folder)) fs.mkdirSync(body.folder, { recursive: true })
       writeConfig({ ...readConfig(), folder: body.folder })
       return json(res, 200, { ok: true })
+    }
+
+    // ------------------------------------------------------------------
+    // Share management (owner side, reached only through the local app)
+    // ------------------------------------------------------------------
+    if (req.method === 'GET' && urlPath === '/share/config') {
+      const tunnel = await ngrok.getStatus()
+      const publicBaseUrl = tunnel.publicUrl
+        || envValue('NGROK_PUBLIC_URL', '')
+        || `http://localhost:${SHARE_PORT}`
+      return json(res, 200, {
+        publicBaseUrl: publicBaseUrl.replace(/\/$/, ''),
+        sharePort: Number(SHARE_PORT),
+        expiryOptions: shareStore.EXPIRY_OPTIONS_HOURS,
+        tunnel
+      })
+    }
+
+    if (req.method === 'GET' && urlPath === '/share/list') {
+      const base = await getPublicBaseUrl()
+      return json(res, 200, { shares: shareStore.list().map(s => decorate(base, s)) })
+    }
+
+    if (req.method === 'GET' && urlPath === '/share/check') {
+      const share = shareStore.findByPath(query.path)
+      const base = await getPublicBaseUrl()
+      return json(res, 200, { share: share ? decorate(base, share) : null })
+    }
+
+    if (req.method === 'POST' && urlPath === '/share/create') {
+      const body = await parseBody(req)
+      let share
+      try {
+        share = shareStore.create({ filePath: body.path, ttlHours: body.ttlHours })
+      } catch (e) {
+        return json(res, 400, { error: e.message })
+      }
+      const base = await getPublicBaseUrl()
+      return json(res, 200, { share: decorate(base, share) })
+    }
+
+    if (req.method === 'POST' && urlPath === '/share/stop') {
+      const body = await parseBody(req)
+      if (!body.token) return json(res, 400, { error: 'token required' })
+      return json(res, 200, { ok: shareStore.stop(body.token) })
     }
 
     if (req.method === 'GET' && urlPath === '/ls') {
@@ -159,4 +230,10 @@ server.listen(PORT, () => {
   const cfg = readConfig()
   console.log(`Mind Map backend on port ${PORT}`)
   if (cfg.folder) console.log(`Folder: ${cfg.folder}`)
+  // Bring the public tunnel up (viewer server only, never this backend)
+  const status = ngrok.start()
+  if (!status) console.log(`[share] ngrok not started: ${ngrok.lastError || 'disabled'}`)
 })
+
+process.on('SIGINT', () => { ngrok.stop(); process.exit(0) })
+process.on('SIGTERM', () => { ngrok.stop(); process.exit(0) })

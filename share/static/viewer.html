@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="share-token" content="{{TOKEN}}" />
+    <title>Mind Map (read-only)</title>
+    <link rel="stylesheet" href="/static/viewer.css" />
+  </head>
+  <body>
+    <div id="map" aria-label="Mind map"></div>
+
+    <header id="bar">
+      <div class="barInfo">
+        <span id="name" class="name">Mind Map</span>
+        <span class="badge" title="This viewer is read-only">Read-only</span>
+        <span id="expiry" class="expiry"></span>
+      </div>
+      <div class="barActions">
+        <div class="zoomGroup">
+          <button id="zoomOut" class="btn iconBtn" title="Zoom out" aria-label="Zoom out">−</button>
+          <span id="scale" class="scale">100%</span>
+          <button id="zoomIn" class="btn iconBtn" title="Zoom in" aria-label="Zoom in">+</button>
+        </div>
+        <button id="fitBtn" class="btn" title="Show the whole mind map">Fit</button>
+        <button id="fsBtn" class="btn" title="Toggle fullscreen">Fullscreen</button>
+      </div>
+    </header>
+
+    <div id="loading" class="screen">
+      <div class="spinner"></div>
+      <p>Loading mind map…</p>
+    </div>
+
+    <div id="message" class="screen hidden">
+      <div class="card">
+        <h1 id="messageTitle">Share link unavailable</h1>
+        <p id="messageText"></p>
+      </div>
+    </div>
+
+    <script src="/static/boot.js"></script>
+    <script src="/vendor/simple-mind-map.js"></script>
+    <script src="/static/viewer.js"></script>
+  </body>
+</html>
