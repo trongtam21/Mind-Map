@@ -3,12 +3,20 @@
 SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 REPO_DIR="$SCRIPT_DIR"
 
+if [ ! -x "$REPO_DIR/web/node_modules/.bin/vue-cli-service" ]; then
+  echo "[*] Frontend dependencies not found. Installing..."
+  npm --prefix "$REPO_DIR/web" ci --no-audit --no-fund || {
+    echo "[!] Failed to install frontend dependencies"
+    exit 1
+  }
+fi
+
 echo "[*] Starting Mind Map backend..."
 node "$REPO_DIR/backend.js" &
 BACKEND_PID=$!
 
 echo "[*] Starting Mind Map frontend..."
-cd "$REPO_DIR/web" && npm run serve &
+(cd "$REPO_DIR/web" && npm run serve) &
 FRONTEND_PID=$!
 
 cleanup() {

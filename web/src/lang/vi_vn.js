@@ -230,7 +230,12 @@ export default {
     imgTitle: 'Tiêu đề'
   },
   nodeNote: {
-    title: 'Ghi chú'
+    title: 'Ghi chú',
+    fullscreen: 'Toàn màn hình',
+    exitFullscreen: 'Thoát toàn màn hình',
+    preview: 'Xem trước',
+    edit: 'Chỉnh sửa',
+    autosaved: 'Đã tự động lưu'
   },
   nodeTag: {
     title: 'Thẻ',

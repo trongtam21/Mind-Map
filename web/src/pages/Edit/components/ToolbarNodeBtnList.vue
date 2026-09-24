@@ -107,7 +107,7 @@
         :class="{
           disabled: activeNodes.length <= 0
         }"
-        @click="$bus.$emit('showNodeNote')"
+        @click="showNodeNote"
       >
         <span class="icon iconfont iconflow-Mark"></span>
         <span class="text">{{ $t('toolbar.note') }}</span>
@@ -286,6 +286,11 @@ export default {
     // 格式刷结束
     onPainterEnd() {
       this.isInPainter = false
+    },
+
+    // 打开节点备注
+    showNodeNote() {
+      this.$bus.$emit('showNodeNote', null, this.activeNodes)
     },
 
     // 显示节点图标侧边栏

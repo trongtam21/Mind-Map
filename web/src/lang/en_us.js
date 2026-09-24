@@ -231,7 +231,12 @@ export default {
     imgTitle: 'Title'
   },
   nodeNote: {
-    title: 'Note'
+    title: 'Note',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit fullscreen',
+    preview: 'Preview',
+    edit: 'Edit',
+    autosaved: 'Saved automatically'
   },
   nodeTag: {
     title: 'Tag',

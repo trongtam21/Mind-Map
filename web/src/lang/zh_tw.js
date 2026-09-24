@@ -226,7 +226,12 @@ export default {
     imgTitle: '圖片標題'
   },
   nodeNote: {
-    title: '備註'
+    title: '備註',
+    fullscreen: '全螢幕',
+    exitFullscreen: '退出全螢幕',
+    preview: '預覽',
+    edit: '編輯',
+    autosaved: '已自動儲存'
   },
   nodeTag: {
     title: '標籤',

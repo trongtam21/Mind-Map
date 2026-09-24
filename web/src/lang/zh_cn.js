@@ -225,7 +225,12 @@ export default {
     imgTitle: '图片标题'
   },
   nodeNote: {
-    title: '备注'
+    title: '备注',
+    fullscreen: '全屏',
+    exitFullscreen: '退出全屏',
+    preview: '预览',
+    edit: '编辑',
+    autosaved: '已自动保存'
   },
   nodeTag: {
     title: '标签',
