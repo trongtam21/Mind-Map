@@ -34,7 +34,17 @@
 
   // ---------------------------------------------------------------- helpers
   function api(path) {
-    return fetch(path, { cache: 'no-store', credentials: 'omit' })
+    // Two things matter here when the viewer is reached through ngrok:
+    // 1. the "Ngrok-Skip-Browser-Warning" header (and the same-origin cookie
+    //    set by the interstitial click) so ngrok answers with the real
+    //    response instead of its HTML warning page;
+    // 2. same-origin credentials, because with "omit" the cookie would be
+    //    dropped and every data request would come back as that HTML page.
+    return fetch(path, {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'Ngrok-Skip-Browser-Warning': '1' }
+    })
   }
 
   function showMessage(title, text) {
@@ -288,7 +298,19 @@
       return
     }
 
-    var payload = await res.json()
+    // A gateway (such as the ngrok interstitial) may answer 200 with an HTML
+    // page: json() would throw and, uncaught, leave the spinner running forever.
+    var payload
+    try {
+      payload = await res.json()
+    } catch (e) {
+      hideLoading()
+      showMessage(
+        'Cannot reach the server',
+        'The server or a network gateway sent an unexpected response. Please try again in a moment.'
+      )
+      return
+    }
     if (!payload || !payload.data) {
       hideLoading()
       showMessage('Unable to load this mind map', 'The shared file is empty.')
