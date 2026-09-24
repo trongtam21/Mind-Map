@@ -216,7 +216,9 @@ const server = http.createServer((req, res) => {
 
     if (STATIC_FILES[pathname]) {
       const entry = STATIC_FILES[pathname]
-      return sendFile(req, res, entry.file, entry.type, 'public, max-age=600')
+      // no-cache: these scripts are tiny, and a cached copy would keep an old
+      // bug alive in the browser for minutes after a fix is deployed.
+      return sendFile(req, res, entry.file, entry.type, 'no-cache')
     }
 
     if (pathname === '/vendor/simple-mind-map.js') {
