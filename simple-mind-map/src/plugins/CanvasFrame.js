@@ -38,10 +38,14 @@ class CanvasFrame {
 
   // Initialize frames from the frameData option passed at MindMap creation
   loadFrames() {
-    const { frameData } = this.mindMap.opt
-    if (Array.isArray(frameData) && frameData.length > 0) {
-      this.frames = frameData.map(f => ({ ...f }))
-      this.renderFrames()
+    this.setFrames(this.mindMap.opt.frameData, false)
+  }
+
+  setFrames(frames = [], emit = true) {
+    this.frames = Array.isArray(frames) ? frames.map(f => ({ ...f })) : []
+    this.renderFrames()
+    if (emit) {
+      this.mindMap.emit('canvas_frames_change', this.getFrames())
     }
   }
 

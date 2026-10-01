@@ -98,7 +98,10 @@ export default {
       PRESET_COLORS,
       expanded: true,
       isDrawing: false,
-      frames: [],
+      frames:
+        this.mindMap && this.mindMap.canvasFrame
+          ? this.mindMap.canvasFrame.getFrames()
+          : [],
       pendingFrame: null,
       pendingName: '',
       pendingColor: PRESET_COLORS[4] // blue default

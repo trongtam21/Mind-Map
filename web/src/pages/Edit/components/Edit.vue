@@ -342,7 +342,12 @@ export default {
 
     // 手动保存
     manualSave() {
-      storeData(this.mindMap.getData(true))
+      storeData({
+        ...this.mindMap.getData(true),
+        frames: this.mindMap.canvasFrame
+          ? this.mindMap.canvasFrame.getFrames()
+          : []
+      })
     },
 
     // 初始化
@@ -526,7 +531,12 @@ export default {
       // 当正在编辑本地文件时通过该方法获取最新数据
       Vue.prototype.getCurrentData = () => {
         const fullData = this.mindMap.getData(true)
-        return { ...fullData }
+        return {
+          ...fullData,
+          frames: this.mindMap.canvasFrame
+            ? this.mindMap.canvasFrame.getFrames()
+            : []
+        }
       }
       // 协同测试
       this.cooperateTest()
@@ -555,6 +565,9 @@ export default {
       } else {
         this.mindMap.setData(data)
         rootNodeData = data
+      }
+      if (this.mindMap.canvasFrame) {
+        this.mindMap.canvasFrame.setFrames(data.frames || [])
       }
       this.mindMap.view.reset()
       this.manualSave()
